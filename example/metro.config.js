@@ -1,7 +1,7 @@
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 const path = require('path');
 const escape = require('escape-string-regexp');
-const exclusionList = require('metro-config/src/defaults/exclusionList');
+const exclusionList = require('metro-config/private/defaults/exclusionList').default;
 const libPak = require('../package.json');
 
 const root = path.resolve(__dirname, '..');
@@ -12,7 +12,7 @@ const config = {
   projectRoot: __dirname,
   watchFolders: [root],
   resolver: {
-    blacklistRE: exclusionList(
+    blockList: exclusionList(
       peerModules.map(m => new RegExp(`^${escape(path.join(root, 'node_modules', m))}\\/.*$`)),
     ),
     extraNodeModules: {

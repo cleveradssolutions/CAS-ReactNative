@@ -34,6 +34,10 @@ export default function MenuScreen() {
           <AppButton title={ROUTE_TITLES.MREC} onPress={go('MREC')} />
           <AppButton title={ROUTE_TITLES.Adaptive} onPress={go('Adaptive')} />
           <AppButton title={ROUTE_TITLES.Scrolled} onPress={go('Scrolled')} />
+
+          <View style={S.divider} />
+
+          <AppButton title={ROUTE_TITLES.Purchase} onPress={go('Purchase')} />
         </ScrollView>
       </View>
     </View>

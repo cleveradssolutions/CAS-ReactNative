@@ -16,6 +16,7 @@ import NativeMRecExample from './MRecExample';
 import AdaptiveBannerExample from './AdaptiveBannerExample';
 import ScrolledAdViewExample from './ScrolledAdViewExample';
 import NativeTemplateSizeExample from './NativeTemplateSizeExample';
+import PurchaseExample from './PurchaseExample';
 import { RootStackParamList, ROUTE_TITLES } from './navigation/routes';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -84,6 +85,12 @@ export default function App() {
           name="Scrolled"
           component={ScrolledAdViewExample}
           options={{ title: ROUTE_TITLES.Scrolled }}
+        />
+
+        <Stack.Screen
+          name="Purchase"
+          component={PurchaseExample}
+          options={{ title: ROUTE_TITLES.Purchase }}
         />
       </Stack.Navigator>
     </NavigationContainer>

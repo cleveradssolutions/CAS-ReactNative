@@ -106,6 +106,7 @@
 			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "CASExample" */;
 			buildPhases = (
 				5BB986CE88B8BB775B481D9A /* [CP] Check Pods Manifest.lock */,
+				95783471C78D23D8D6DD7FF6 /* [CP-User] [CAS.AI] Configuration */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
@@ -219,6 +220,18 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		95783471C78D23D8D6DD7FF6 /* [CP-User] [CAS.AI] Configuration */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			name = "[CP-User] [CAS.AI] Configuration";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ -f \"$SRCROOT/.xcode.env\" ]; then source \"$SRCROOT/.xcode.env\"; fi\nif [ -f \"$SRCROOT/.xcode.env.local\" ]; then source \"$SRCROOT/.xcode.env.local\"; fi\n\"${NODE_BINARY:-node}\" \"$SRCROOT/../node_modules/react-native-cas/plugin/build/casconfig/cli.js\"\n";
 			showEnvVarsInLog = 0;
 		};
 		D2A8BCFF58FB8BFD246FE49C /* [CP] Copy Pods Resources */ = {

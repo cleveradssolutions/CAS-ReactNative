@@ -22,7 +22,7 @@ if linkage != nil
 end
 
 target 'CASExample' do  
-  pod 'react-native-cas', :path => '../..'    
+  # pod 'react-native-cas', :path => '../..'
 
   # Add other pod 'CleverAdsSolutions-SDK/...' here
   

@@ -13,6 +13,8 @@ export type RootStackParamList = {
   MREC: undefined;
   Adaptive: undefined;
   Scrolled: undefined;
+
+  Purchase: undefined;
 };
 
 export const ROUTE_TITLES: Record<keyof RootStackParamList, string> = {
@@ -30,4 +32,6 @@ export const ROUTE_TITLES: Record<keyof RootStackParamList, string> = {
   MREC: 'MREC Ad',
   Adaptive: 'Adaptive Banner Ad',
   Scrolled: 'Scrolled Ad View',
+
+  Purchase: 'Report Purchase',
 };
