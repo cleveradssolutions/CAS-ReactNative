@@ -47,6 +47,10 @@ const CAS_MEDIATION_REPOS = [
     url: 'https://maven.display.io/',
     content: ['com.brandio.ads'],
   },
+  {
+    url: 'https://artifactory.bidmachine.io/bidmachine',
+    content: ['io.bidmachine', 'io.bidmachine.libs', 'io.bidmachine.media3', 'com.explorestack'],
+  },
 ];
 
 function withApplyPluginManagementRepos(settingsGradle: string) {
