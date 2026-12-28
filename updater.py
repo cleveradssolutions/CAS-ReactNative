@@ -1,8 +1,8 @@
 import os
 import shutil
 
-_PLUGIN_VERSION = "4.8.3"
-_CAS_VERSION = "4.8.3"
+_PLUGIN_VERSION = "4.9.0"
+_CAS_VERSION = "4.9.0"
 
 # Plugin publishing flow (from the project root):
 # python3 updater.py
@@ -60,6 +60,9 @@ def update_android_old_arch(source, destination):
         content = content.replace(
             'import com.facebook.react.turbomodule.core.interfaces.TurboModule;', '')
         content = content.replace(' implements TurboModule', '')
+        # `yarn codegen` ignores `javaPackageName` from package.json.
+        content = content.replace(
+            'package com.facebook.fbreact.specs;', 'package com.cleveradssolutions.plugin.reactnative;')
 
         filepath = os.path.join(destination, filename)
         with open(filepath, 'w', encoding='utf-8') as f:
@@ -99,7 +102,7 @@ androidRNGeneratedDest = os.path.join(
 update_android_old_arch(androidRNGeneratedSource, androidRNGeneratedDest)
 
 androidRNGeneratedSource = os.path.join("android", "app", "build", "generated",
-                                        "source", "codegen", "java", "com", "cleveradssolutions", "plugin", "reactnative")
+                                        "source", "codegen", "java", "com", "facebook", "fbreact", "specs")
 androidRNGeneratedDest = os.path.join(
     "android", "src", "oldarch", "com", "cleveradssolutions", "plugin", "reactnative")
 update_android_old_arch(androidRNGeneratedSource, androidRNGeneratedDest)

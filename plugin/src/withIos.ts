@@ -88,7 +88,11 @@ function withCASIOSSettingsFile(config: any) {
     const group = config.modRequest.projectName!;
     if (project.hasFile(`${group}/${settingsFileName}`)) return config;
 
-    project.addResourceFile(`${group}/${settingsFileName}`, {}, project.getFirstProject().firstProject.mainGroup);
+    project.addResourceFile(
+      `${group}/${settingsFileName}`,
+      {},
+      project.getFirstProject().firstProject.mainGroup,
+    );
     return config;
   });
 }

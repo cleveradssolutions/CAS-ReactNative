@@ -89,6 +89,10 @@ public abstract class NativeCASMobileAdsModuleSpec extends ReactContextBaseJavaM
 
   @ReactMethod
   @DoNotStrip
+  public abstract void reportPurchase(ReadableMap purchase);
+
+  @ReactMethod
+  @DoNotStrip
   public abstract void isInterstitialAdLoaded(Promise promise);
 
   @ReactMethod

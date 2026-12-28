@@ -134,7 +134,9 @@ export async function main(argv: string[]): Promise<number> {
   if (settingsFile != null) {
     const written = writeSettingsFile(plistPath, settingsFile);
     if (written.changed) {
-      console.log(colors.success('- Configuration file ' + (written.created ? 'created' : 'updated')));
+      console.log(
+        colors.success('- Configuration file ' + (written.created ? 'created' : 'updated')),
+      );
       console.log('   ' + colors.thin(written.path));
       if (written.created) {
         console.log(colors.warning('   Add this file to the application target in Xcode, once.'));

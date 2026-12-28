@@ -96,7 +96,10 @@ export default function PurchaseExample() {
     <View style={S.screen}>
       <View style={S.card}>
         <ScrollView contentContainerStyle={S.row} showsVerticalScrollIndicator={false}>
-          <AppButton title="Purchase without validation" onPress={report('No validation', BASE_PURCHASE)} />
+          <AppButton
+            title="Purchase without validation"
+            onPress={report('No validation', BASE_PURCHASE)}
+          />
 
           {PLATFORM_CASES.map(({ title, purchase }) => (
             <AppButton key={title} title={title} onPress={report(title, purchase)} />

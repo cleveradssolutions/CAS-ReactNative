@@ -41,7 +41,11 @@ const DEFAULT_TRACKING_USAGE =
 /** The demo app id of Google, used while the CAS Id has no AdMob app of its own. */
 const DEMO_GAD_APP_ID = 'ca-app-pub-3940256099942544~1458002511';
 
-function applySKAdNetworkItems(plist: InfoPlist, required: string[], clean: boolean): string | null {
+function applySKAdNetworkItems(
+  plist: InfoPlist,
+  required: string[],
+  clean: boolean,
+): string | null {
   const existing: Array<Record<string, string>> =
     !clean && Array.isArray(plist[KEY_SKAD_ARRAY]) ? plist[KEY_SKAD_ARRAY] : [];
   const present = new Set(existing.map(item => item?.[KEY_SKAD]));
@@ -124,7 +128,10 @@ export async function configureInfoPlist(
     applyTransportSecurity(plist),
     applyCasAppId(plist, casId),
     options.googleAds === false ? null : applyGoogleAppId(plist, settings?.body ?? null),
-    applyTrackingUsageDescription(plist, options.trackingUsageDescription ?? DEFAULT_TRACKING_USAGE),
+    applyTrackingUsageDescription(
+      plist,
+      options.trackingUsageDescription ?? DEFAULT_TRACKING_USAGE,
+    ),
   ].filter((change): change is string => change != null);
 
   const warnings: string[] = [];

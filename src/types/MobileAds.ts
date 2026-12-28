@@ -131,11 +131,11 @@ export interface MobileAds {
   setTrialAdFreeInterval(interval: number): void;
 
   /**
-  * Reports information about an in-app purchase.
-  *
-  * Platform-specific validation fields are optional and depend on
-  * the IAP implementation used by the application.
-  */
+   * Reports information about an in-app purchase.
+   *
+   * Platform-specific validation fields are optional and depend on
+   * the IAP implementation used by the application.
+   */
   reportPurchase(purchase: PurchaseInfo): void;
 }
 
