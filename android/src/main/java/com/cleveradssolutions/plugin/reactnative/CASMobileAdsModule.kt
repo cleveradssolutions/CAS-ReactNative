@@ -15,15 +15,14 @@ import com.cleversolutions.ads.AdError
 import com.cleversolutions.ads.ConsentFlow
 import com.cleversolutions.ads.InitialConfiguration
 import com.cleversolutions.ads.InitializationListener
+import com.cleversolutions.ads.LoadingManagerMode
 import com.cleversolutions.ads.android.CAS
 import com.facebook.react.bridge.*
 import com.facebook.react.module.annotations.ReactModule
 import com.facebook.react.modules.core.DeviceEventManagerModule
 
 @ReactModule(name = NativeCASMobileAdsModuleSpec.NAME)
-class CASMobileAdsModule(
-  reactContext: ReactApplicationContext
-) : NativeCASMobileAdsModuleSpec(reactContext) {
+class CASMobileAdsModule(reactContext: ReactApplicationContext) : NativeCASMobileAdsModuleSpec(reactContext) {
 
   companion object {
     const val NAME_BANNER = "CASAdView"
@@ -38,47 +37,20 @@ class CASMobileAdsModule(
   private val nativeContentCallback = NativeContentCallback(this)
   private var initResult: InitialConfiguration? = null
 
-  private var appOpenAd: CASAppOpen? = null
-    get() = if (field != null) {
-      field
-    } else if (casIdentifier.isEmpty()) {
-      logErrorCallBeforeInitialize()
-      null
-    } else {
-      CASAppOpen(reactApplicationContext, casIdentifier).also {
-        field = it
-        it.contentCallback = screenContentCallback
-        it.onImpressionListener = screenContentCallback
-      }
-    }
+  private val interstitialPool = ScreenAdPool(
+    AdFormat.INTERSTITIAL,
+    reactApplicationContext,
+    screenContentCallback)
 
-  private var interstitialAd: CASInterstitial? = null
-    get() = if (field != null) {
-      field
-    } else if (casIdentifier.isEmpty()) {
-      logErrorCallBeforeInitialize()
-      null
-    } else {
-      CASInterstitial(reactApplicationContext, casIdentifier).also {
-        field = it
-        it.contentCallback = screenContentCallback
-        it.onImpressionListener = screenContentCallback
-      }
-    }
+  private val rewardedPool = ScreenAdPool(
+    AdFormat.REWARDED,
+    reactApplicationContext,
+    screenContentCallback)
 
-  private var rewardedAd: CASRewarded? = null
-    get() = if (field != null) {
-      field
-    } else if (casIdentifier.isEmpty()) {
-      logErrorCallBeforeInitialize()
-      null
-    } else {
-      CASRewarded(reactApplicationContext, casIdentifier).also {
-        field = it
-        it.contentCallback = screenContentCallback
-        it.onImpressionListener = screenContentCallback
-      }
-    }
+  private val appOpenPool = ScreenAdPool(
+    AdFormat.APP_OPEN,
+    reactApplicationContext,
+    screenContentCallback)
 
   private var nativeAdLoader: CASNativeLoader? = null
     get() = if (field != null) {
@@ -90,6 +62,26 @@ class CASMobileAdsModule(
       field = CASNativeLoader(reactApplicationContext, casIdentifier, nativeContentCallback)
       field
     }
+
+  private fun getPool(pool: ScreenAdPool): ScreenAdPool? {
+    if (casIdentifier.isEmpty()) {
+      logErrorCallBeforeInitialize()
+      return null
+    }
+
+    pool.ensureInitialAd()
+    return pool
+  }
+
+  private fun getInterstitialPool(): ScreenAdPool? =
+    getPool(interstitialPool)
+
+  private fun getRewardedPool(): ScreenAdPool? =
+    getPool(rewardedPool)
+
+  private fun getAppOpenPool(): ScreenAdPool? =
+    getPool(appOpenPool)
+
 
   private fun logErrorCallBeforeInitialize() {
     Log.e(
@@ -127,6 +119,10 @@ class CASMobileAdsModule(
       return
     }
     casIdentifier = casId
+
+    interstitialPool.setCasId(casId)
+    rewardedPool.setCasId(casId)
+    appOpenPool.setCasId(casId)
 
     options.optIntOrNull("targetAudience")?.let {
       CAS.settings.taggedAudience = it
@@ -212,115 +208,262 @@ class CASMobileAdsModule(
 
   // MARK: Interstitial ads
 
-  override fun setInterstitialPlacement(placement: String?) {
-    interstitialAd?.placement = placement
+  override fun setInterstitialPreloadedBufferSize(size: Double) {
+    CASHandler.main {
+      getInterstitialPool()?.setTargetCount(size.toInt(), true)
+    }
+  }
+
+  override fun getInterstitialLoadedAdCount(promise: Promise) {
+    CASHandler.main {
+      promise.resolve(getInterstitialPool()?.getLoadedAdCount() ?: 0)
+    }
   }
 
   override fun isInterstitialAdLoaded(promise: Promise) {
-    promise.resolve(interstitialAd?.isLoaded == true)
+    CASHandler.main {
+      promise.resolve(getInterstitialPool()?.isLoaded() == true)
+    }
   }
 
   override fun loadInterstitialAd() {
-    interstitialAd?.load(reactApplicationContext)
-      ?: screenContentCallback.onAdFailedToLoad(AdFormat.INTERSTITIAL, AdError.NOT_INITIALIZED)
+    CASHandler.main {
+      val pool = getInterstitialPool()
+
+      if (pool == null) {
+        screenContentCallback.onAdFailedToLoad(AdFormat.INTERSTITIAL, AdError.NOT_INITIALIZED)
+        return@main
+      }
+
+      pool.setTargetCount(1, pool.getAutoloadEnabled())
+      pool.loadMissing()
+    }
   }
 
   override fun showInterstitialAd() {
-    interstitialAd?.show(activity) ?: screenContentCallback.onAdFailedToShow(
-      AdFormat.INTERSTITIAL,
-      AdError.NOT_INITIALIZED
-    )
+    CASHandler.main {
+      val pool = getInterstitialPool()
+
+      if (pool == null) {
+        screenContentCallback.onAdFailedToShow(AdFormat.INTERSTITIAL, AdError.NOT_INITIALIZED)
+        return@main
+      }
+
+      val ad = pool.getReadyAdToShow() as? CASInterstitial
+
+      if (ad == null) {
+        screenContentCallback.onAdFailedToShow(AdFormat.INTERSTITIAL, AdError.NOT_READY)
+        return@main
+      }
+
+      Log.d("CAS.AI-RN", "Showing Interstitial. Loaded: ${pool.getLoadedAdCount()}, revenue: ${ad.contentInfo?.revenue}")
+      ad.show(activity)
+    }
+  }
+
+  override fun setInterstitialPlacement(placement: String?) {
+    CASHandler.main {
+      interstitialPool.setPlacement(placement)
+      getInterstitialPool()
+    }
   }
 
   override fun setInterstitialAutoloadEnabled(enabled: Boolean) {
-    interstitialAd?.isAutoloadEnabled = enabled
+    CASHandler.main {
+      interstitialPool.setAutoloadEnabled(enabled)
+      getInterstitialPool()
+    }
   }
 
   override fun setInterstitialAutoshowEnabled(enabled: Boolean) {
-    interstitialAd?.isAutoshowEnabled = enabled
+    CASHandler.main {
+      interstitialPool.setAutoshowEnabled(enabled)
+      getInterstitialPool()
+    }
   }
 
   override fun setInterstitialMinInterval(seconds: Double) {
-    interstitialAd?.minInterval = seconds.toInt()
+    CASHandler.main {
+      interstitialPool.setMinInterval(seconds.toInt())
+      getInterstitialPool()
+    }
   }
 
   override fun restartInterstitialInterval() {
-    interstitialAd?.restartInterval()
+    CASHandler.main {
+      getInterstitialPool()?.restartInterval()
+    }
   }
 
   override fun destroyInterstitial() {
-    interstitialAd?.destroy()
-    interstitialAd = null
+    CASHandler.main {
+      interstitialPool.destroy()
+    }
   }
 
   // MARK: Rewarded ads
 
-  override fun setRewardedPlacement(placement: String?) {
-    rewardedAd?.placement = placement
+  override fun setRewardedPreloadedBufferSize(size: Double) {
+    CASHandler.main {
+      getRewardedPool()?.setTargetCount(size.toInt(), true)
+    }
+  }
+
+  override fun getRewardedLoadedAdCount(promise: Promise) {
+    CASHandler.main {
+      promise.resolve(getRewardedPool()?.getLoadedAdCount() ?: 0)
+    }
   }
 
   override fun isRewardedAdLoaded(promise: Promise) {
-    promise.resolve(rewardedAd?.isLoaded == true)
+    CASHandler.main {
+      promise.resolve(getRewardedPool()?.isLoaded() == true)
+    }
   }
 
   override fun loadRewardedAd() {
-    rewardedAd?.load(reactApplicationContext)
-      ?: screenContentCallback.onAdFailedToLoad(AdFormat.REWARDED, AdError.NOT_INITIALIZED)
+    CASHandler.main {
+      val pool = getRewardedPool()
+
+      if (pool == null) {
+        screenContentCallback.onAdFailedToLoad(AdFormat.REWARDED, AdError.NOT_INITIALIZED)
+        return@main
+      }
+
+      pool.setTargetCount(1, pool.getAutoloadEnabled())
+      pool.loadMissing()
+    }
   }
 
   override fun showRewardedAd() {
-    rewardedAd?.show(activity, screenContentCallback) ?: screenContentCallback.onAdFailedToShow(
-      AdFormat.REWARDED,
-      AdError.NOT_INITIALIZED
-    )
+    CASHandler.main {
+      val pool = getRewardedPool()
+
+      if (pool == null) {
+        screenContentCallback.onAdFailedToShow(AdFormat.REWARDED, AdError.NOT_INITIALIZED)
+        return@main
+      }
+
+      val ad = pool.getReadyAdToShow() as? CASRewarded
+
+      if (ad == null) {
+        screenContentCallback.onAdFailedToShow(AdFormat.REWARDED, AdError.NOT_READY)
+        return@main
+      }
+
+      Log.d("CAS.AI-RN", "Showing Rewarded. Loaded: ${pool.getLoadedAdCount()}, revenue: ${ad.contentInfo?.revenue}")
+      ad.show(activity, screenContentCallback)
+    }
+  }
+
+  override fun setRewardedPlacement(placement: String?) {
+    CASHandler.main {
+      rewardedPool.setPlacement(placement)
+      getRewardedPool()
+    }
   }
 
   override fun setRewardedAutoloadEnabled(enabled: Boolean) {
-    rewardedAd?.isAutoloadEnabled = enabled
+    CASHandler.main {
+      rewardedPool.setAutoloadEnabled(enabled)
+      getRewardedPool()
+    }
   }
 
   override fun setRewardedSSVerificationData(data: String?) {
-    rewardedAd?.serverSideVerificationData = data
+    CASHandler.main {
+      rewardedPool.setServerSideVerificationData(data)
+      getRewardedPool()
+    }
   }
 
   override fun destroyRewarded() {
-    rewardedAd?.destroy()
-    rewardedAd = null
+    CASHandler.main {
+      rewardedPool.destroy()
+    }
   }
 
   // MARK: AppOpen ads
 
-  override fun setAppOpenPlacement(placement: String?) {
-    appOpenAd?.placement = placement
+  override fun setAppOpenPreloadedBufferSize(size: Double) {
+    CASHandler.main {
+      getAppOpenPool()?.setTargetCount(size.toInt(), true)
+    }
+  }
+
+  override fun getAppOpenLoadedAdCount(promise: Promise) {
+    CASHandler.main {
+      promise.resolve(getAppOpenPool()?.getLoadedAdCount() ?: 0)
+    }
   }
 
   override fun isAppOpenAdLoaded(promise: Promise) {
-    promise.resolve(appOpenAd?.isLoaded == true)
+    CASHandler.main {
+      promise.resolve(getAppOpenPool()?.isLoaded() == true)
+    }
   }
 
   override fun loadAppOpenAd() {
-    appOpenAd?.load(reactApplicationContext)
-      ?: screenContentCallback.onAdFailedToLoad(AdFormat.APP_OPEN, AdError.NOT_INITIALIZED)
+    CASHandler.main {
+      val pool = getAppOpenPool()
+
+      if (pool == null) {
+        screenContentCallback.onAdFailedToLoad(AdFormat.APP_OPEN, AdError.NOT_INITIALIZED)
+        return@main
+      }
+
+      pool.setTargetCount(1, pool.getAutoloadEnabled())
+      pool.loadMissing()
+    }
   }
 
   override fun showAppOpenAd() {
-    appOpenAd?.show(activity) ?: screenContentCallback.onAdFailedToShow(
-      AdFormat.APP_OPEN,
-      AdError.NOT_INITIALIZED
-    )
+    CASHandler.main {
+      val pool = getAppOpenPool()
+
+      if (pool == null) {
+        screenContentCallback.onAdFailedToShow(AdFormat.APP_OPEN, AdError.NOT_INITIALIZED)
+        return@main
+      }
+
+      val ad = pool.getReadyAdToShow() as? CASAppOpen
+
+      if (ad == null) {
+        screenContentCallback.onAdFailedToShow(AdFormat.APP_OPEN, AdError.NOT_READY)
+        return@main
+      }
+
+      Log.d("CAS.AI-RN", "Showing AppOpen. Loaded: ${pool.getLoadedAdCount()}, revenue: ${ad.contentInfo?.revenue}")
+      ad.show(activity)
+    }
+  }
+
+
+  override fun setAppOpenPlacement(placement: String?) {
+    CASHandler.main {
+      appOpenPool.setPlacement(placement)
+      getAppOpenPool()
+    }
   }
 
   override fun setAppOpenAutoloadEnabled(enabled: Boolean) {
-    appOpenAd?.isAutoloadEnabled = enabled
+    CASHandler.main {
+      appOpenPool.setAutoloadEnabled(enabled)
+      getAppOpenPool()
+    }
   }
 
   override fun setAppOpenAutoshowEnabled(enabled: Boolean) {
-    appOpenAd?.isAutoshowEnabled = enabled
+    CASHandler.main {
+      appOpenPool.setAutoshowEnabled(enabled)
+      getAppOpenPool()
+    }
   }
 
   override fun destroyAppOpen() {
-    appOpenAd?.destroy()
-    appOpenAd = null
+    CASHandler.main {
+      appOpenPool.destroy()
+    }
   }
 
   // MARK: Native ads
